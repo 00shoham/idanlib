@@ -1,6 +1,8 @@
 #ifndef _INCLUDE_STR_UTILS
 #define _INCLUDE_STR_UTILS
 
+#define SAFECHARS " 0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_.,!<>()[]@#$%/?=+|;:^*"
+
 #define EMPTY( XX ) ( XX==NULL || *(XX)==0 )
 #define NOTEMPTY( XX ) ( XX!=NULL && *(XX)!=0 )
 #define NULLPROTECT( XX ) ((XX)==NULL) ? "NULL" : (char*)(XX)
@@ -55,5 +57,6 @@ char* FileNameIfLineMatchesInclude( char* buf );
 int ReadSourceFilesWithIncludes( char* path, char*** linesPtr, int* allocatedLinesPtr, int nLines );
 char* MergeLinesIntoBuffer( int nLines, char** lines );
 char* ReadSourceFileWithIncludes( char* path );
+char* SanitizeString( const char* rawString );
 
 #endif

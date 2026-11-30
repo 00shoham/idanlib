@@ -1197,3 +1197,36 @@ char* ReadSourceFileWithIncludes( char* path )
   return buffer;
   }
 
+/* SanitizeString()
+ * Strip unacceptable chars from a string, to create one that
+ * is "safe."  Return an allocated string with the new filename.
+ * Don't forget to free the returned filename.
+ */
+char* SanitizeString( const char* rawString )
+  {
+  if( rawString==NULL )
+    return NULL;
+
+  char buf[BUFLEN];
+  const char* srcPtr = rawString;
+  char* dstPtr;
+  char* endPtr = buf+BUFLEN-2;
+
+  dstPtr = buf;
+  *dstPtr = 0;
+
+  for( ; *srcPtr!=0 && dstPtr<=endPtr; ++srcPtr )
+    {
+    int c = *srcPtr;
+
+    if( strchr( SAFECHARS, c )!=NULL )
+      *dstPtr = c;
+    else
+      *dstPtr = REPLACEMENTCHAR;
+
+    ++dstPtr;
+    *dstPtr = 0;
+    }
+
+  return strdup( buf );
+  }
