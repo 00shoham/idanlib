@@ -957,8 +957,17 @@ int ReadLinesFromCommand( char* cmd, char** bufs, int nBufs, int bufSize, int ti
     int wStatus;
     if( waitpid( child, &wStatus, WNOHANG )==-1 )
       {
-      Notice( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
-      retVal = -1;
+      if( errno == ECHILD ) /* 10 - child is already gone */
+        retVal = 0;
+      else
+        {
+        Notice( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
+        retVal = -1;
+        }
+
+      /* but we got enough... */
+      if( lineNo >= nBufs )
+        retVal = 0;
       break;
       }
 
