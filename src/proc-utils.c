@@ -1,6 +1,6 @@
 #include "utils.h"
 
-#define DEBUG 1
+/* #define DEBUG 1 */
 
 int ProcessExistsAndIsMine( pid_t p )
   {
