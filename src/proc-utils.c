@@ -214,8 +214,13 @@ int POpenAndSearchMultipleResults( const char *cmd, char* subString, char** resu
   int wstatus = -1;
   if( waitpid( child, &wstatus, WNOHANG )==-1 )
     {
-    Warning( "POpenAndSearchMultipleResults - waitpid waiting for child running [%s] returned -1.", cmd);
-    return -3;
+    if( errno == ECHILD ) /* 10 - child is already gone */
+      return 0;
+    else
+      {
+      Warning( "POpenAndSearchMultipleResults - waitpid waiting for child running [%s] returned -1.", cmd);
+      return -3;
+      }
     }
 
   if( WIFEXITED( wstatus ) )
@@ -403,10 +408,19 @@ int AsyncReadFromChildProcess( char* cmd,
     int wstatus;
     if( waitpid( child, &wstatus, WNOHANG )==-1 )
       {
-      Notice( "waitpid returned -1.");
-      retVal = -1;
-      break;
+      if( errno == ECHILD ) /* 10 - child is already gone */
+        {
+        exited = 1;
+        retVal = 0;
+        }
+      else
+        {
+        Notice( "waitpid returned -1.");
+        retVal = -1;
+        break;
+        }
       }
+
     if( WIFEXITED( wstatus ) )
       {
       exited = 1;
@@ -530,9 +544,17 @@ int ReadLineFromCommand( char* cmd, char* buf, int bufSize, int timeoutSeconds, 
     int wStatus;
     if( waitpid( child, &wStatus, WNOHANG )==-1 )
       {
-      Warning( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
-      retVal = -1;
-      break;
+      if( errno == ECHILD ) /* 10 - child is already gone */
+        {
+        retVal = 0;
+        exited = 1;
+        }
+      else
+        {
+        Warning( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
+        retVal = -1;
+        break;
+        }
       }
 
 #ifdef DEBUG
@@ -759,8 +781,16 @@ int ReadLinesFromCommandEx( char* cmd, char*** bufsPtr, int maxLineLen, int time
     int wStatus;
     if( waitpid( child, &wStatus, WNOHANG )==-1 )
       {
-      Notice( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
-      retVal = -1;
+      if( errno == ECHILD ) /* 10 - child is already gone */
+        {
+        retVal = 0;
+        exited = 1;
+        }
+      else
+        {
+        Notice( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
+        retVal = -1;
+        }
       break;
       }
 
@@ -958,7 +988,10 @@ int ReadLinesFromCommand( char* cmd, char** bufs, int nBufs, int bufSize, int ti
     if( waitpid( child, &wStatus, WNOHANG )==-1 )
       {
       if( errno == ECHILD ) /* 10 - child is already gone */
+        {
         retVal = 0;
+        exited = 1;
+        }
       else
         {
         Notice( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
@@ -968,6 +1001,7 @@ int ReadLinesFromCommand( char* cmd, char** bufs, int nBufs, int bufSize, int ti
       /* but we got enough... */
       if( lineNo >= nBufs )
         retVal = 0;
+
       break;
       }
 
@@ -1126,8 +1160,16 @@ int WriteReadLineToFromCommand( char* cmd, char* stdinLine, char* buf, int bufSi
     int wStatus;
     if( waitpid( child, &wStatus, WNOHANG )==-1 )
       {
-      Notice( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
-      retVal = -1;
+      if( errno == ECHILD ) /* 10 - child is already gone */
+        {
+        retVal = 0;
+        exited = 1;
+        }
+      else
+        {
+        Notice( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
+        retVal = -1;
+        }
       break;
       }
 
@@ -1219,8 +1261,13 @@ int WriteLineToCommand( char* cmd, char* stdinLine, int timeoutSeconds, int maxt
   int wStatus;
   if( waitpid( child, &wStatus, WNOHANG )==-1 )
     {
-    Notice( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
-    retVal = -1;
+    if( errno == ECHILD ) /* 10 - child is already gone */
+      retVal = 0;
+    else
+      {
+      Notice( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
+      retVal = -1;
+      }
     }
 
   if( WIFEXITED( wStatus ) )
@@ -1296,8 +1343,13 @@ int SyncRunCommandNoIO( char* cmd )
   int wStatus = 0;
   if( waitpid( child, &wStatus, 0 )==-1 )
     {
-    Warning( "waitpid returned -1 (error.  errno=%d/%s).\n", errno, strerror( errno ));
-    retVal = -1;
+    if( errno == ECHILD ) /* 10 - child is already gone */
+      retVal = 0;
+    else
+      {
+      Warning( "waitpid returned -1 (error.  errno=%d/%s).\n", errno, strerror( errno ));
+      retVal = -1;
+      }
     }
 
   if( WIFEXITED( wStatus ) )
@@ -1384,8 +1436,13 @@ int SyncRunCommandSingleFileStdin( char* cmd, char* fileNameStdin )
   int wStatus;
   if( waitpid( child, &wStatus, 0 )==-1 )
     {
-    Warning( "waitpid returned -1 (error.  errno=%d/%s).\n", errno, strerror( errno ));
-    retVal = -1;
+    if( errno == ECHILD ) /* 10 - child is already gone */
+      retVal = 0;
+    else
+      {
+      Warning( "waitpid returned -1 (error.  errno=%d/%s).\n", errno, strerror( errno ));
+      retVal = -1;
+      }
     }
 
   if( WIFEXITED( wStatus ) )
@@ -1490,8 +1547,13 @@ int SyncRunCommandManyFilesStdin( char* cmd, char* listFileName )
   int wStatus;
   if( waitpid( child, &wStatus, 0 )==-1 )
     {
-    Warning( "waitpid returned -1 (error.  errno=%d/%s).\n", errno, strerror( errno ));
-    retVal = -1;
+    if( errno == ECHILD ) /* 10 - child is already gone */
+      retVal = 0;
+    else
+      {
+      Warning( "waitpid returned -1 (error.  errno=%d/%s).\n", errno, strerror( errno ));
+      retVal = -1;
+      }
     }
 
   if( WIFEXITED( wStatus ) )
@@ -1588,8 +1650,13 @@ int SyncRunShellNoIO( char* cmd )
   int wStatus;
   if( waitpid( child, &wStatus, 0 )==-1 )
     {
-    Warning( "waitpid returned -1 (error.  errno=%d/%s).\n", errno, strerror( errno ));
-    retVal = -1;
+    if( errno == ECHILD ) /* 10 - child is already gone */
+      retVal = 0;
+    else
+      {
+      Warning( "waitpid returned -1 (error.  errno=%d/%s).\n", errno, strerror( errno ));
+      retVal = -1;
+      }
     }
 
   if( WIFEXITED( wStatus ) )
@@ -1820,8 +1887,13 @@ int SendEMail( char* recipient, char* subject, char* body )
   int wStatus;
   if( waitpid( child, &wStatus, WNOHANG )==-1 )
     {
-    Notice( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
-    retVal = -1;
+    if( errno == ECHILD ) /* 10 - child is already gone */
+      retVal = 0;
+    else
+      {
+      Notice( "waitpid returned -1 (error.  errno=%d/%s).", errno, strerror( errno ));
+      retVal = -1;
+      }
     }
 
   if( WIFEXITED( wStatus ) )
@@ -1955,8 +2027,16 @@ int QREncode( char* buffer, unsigned char** output, int maxTimeSeconds )
     int wStatus;
     if( waitpid( child, &wStatus, WNOHANG )==-1 )
       {
-      retVal = -1;
-      break;
+      if( errno == ECHILD ) /* 10 - child is already gone */
+        {
+        retVal = 0;
+        exited = 1;
+        }
+      else
+        {
+        retVal = -1;
+        break;
+        }
       }
 
     if( WIFEXITED( wStatus ) )
