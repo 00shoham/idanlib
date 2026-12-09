@@ -353,7 +353,7 @@ int AsyncReadFromChildProcess( char* cmd,
                                int sleepSeconds,
                                void* params,
                                void (*GotLineCallback)( void*, char* ),
-                               void (*TimeoutCallback)( void* ),
+                               void (*TimeoutCallback)( void*, pid_t ),
                                void (*CallBetweenReads)( )
                                )
   {
@@ -432,7 +432,7 @@ int AsyncReadFromChildProcess( char* cmd,
     if( nBytesRead<=0 )
       {
       sleep( sleepSeconds );
-      (*TimeoutCallback)( params );
+      (*TimeoutCallback)( params, child );
       }
 
     if( CallBetweenReads!=NULL )

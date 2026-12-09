@@ -17,7 +17,7 @@ int AsyncReadFromChildProcess( char* cmd,
                                int sleepSeconds,
                                void* params,
                                void (*GotLineCallback)( void*, char* ),
-                               void (*TimeoutCallback)( void* ),
+                               void (*TimeoutCallback)( void*, pid_t ),
                                void (*CallBetweenReads)( )
                                );
 int ReadLineFromCommand( char* cmd, char* buf, int bufSize, int timeoutSeconds, int maxtimeSeconds );
