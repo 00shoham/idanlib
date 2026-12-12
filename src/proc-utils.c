@@ -516,9 +516,13 @@ int AsyncReadFromChildProcessEx( char* cmd,
     memset( &timeout, 0, sizeof(timeout) );
     timeout.tv_sec = sleepSeconds;
 
+    /*
     Notice( "pre-select() - sleepSeconds = %d; fileDesc=%d", sleepSeconds, fileDesc );
+    */
     int result = select( fileDesc+1, &readSet, NULL, &exceptionSet, &timeout );
+    /*
     Notice( "select() -- %d", result );
+    */
 
     if( result>0 )
       {
