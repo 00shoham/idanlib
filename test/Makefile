@@ -20,15 +20,17 @@ BIN=\
 
 all: $(BIN)
 
-LUADIR=/usr/include/lua5.3
 UTILDIR=../src
 UTILSLIB=$(UTILDIR)/utils.a
-INCLUDES=-I$(LUADIR) -I$(UTILDIR)
+
+LUADIR := $(shell ../src/lua-dir.sh)
+LUALIB := $(shell ../src/lua-ver.sh)
+INCLUDES=$(LUADIR) -I$(UTILDIR)
 
 CC=gcc
 CFLAGS=-Wall -O2 -g $(INCLUDES)
 # CFLAGS=-Wall -g -rdynamic -fsanitize=address
-LIBS=-lm -lpthread -luuid -llua5.3 -lcurl
+LIBS=-lm -lpthread -luuid $(LUALIB) -lcurl
 
 ALLOBJ=\
   $(UTILSLIB)

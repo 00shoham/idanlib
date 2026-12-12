@@ -48,6 +48,7 @@ int main()
   }
 #endif
 
+#if 0
 int main()
   {
   char **bufs = NULL;
@@ -63,6 +64,49 @@ int main()
   for( int i=0; i<nLines; ++i )
     FREE( bufs[i] );
   FREE( bufs );
+
+  return 0;
+  }
+#endif
+
+time_t tStart = 0;
+
+void GotLineCallBack( void* params, char* buf )
+  {
+  int n = time(NULL)-tStart;
+  Notice( "%ds - Read buf: [%s]", n, buf );
+  }
+
+void TimeoutCallBack( void* params, pid_t child )
+  {
+  int n = time(NULL)-tStart;
+  Notice( "%ds - Timeout", n );
+  }
+
+void CallBetweenReads()
+  {
+  int n = time(NULL)-tStart;
+  Notice( "%ds - between read()s", n );
+  }
+
+int main()
+  {
+  FILE* f = fopen( "/tmp/diagnostic.log", "w" );
+  logFileHandle = f;
+
+  tStart = time(NULL);
+  int err = AsyncReadFromChildProcessEx(
+              "/usr/bin/ssh thermostat@shoham.ca 'tail -f /tmp/random.txt'",
+              3,
+              NULL,
+              GotLineCallBack,
+              TimeoutCallBack,
+              CallBetweenReads
+              );
+  if( err )
+    fprintf( logFileHandle, "err = %d; errno = %d; strerror = %s\n", err, errno, strerror( errno ) );
+
+  fclose( f );
 
   return 0;
   }

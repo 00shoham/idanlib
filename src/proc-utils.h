@@ -20,6 +20,13 @@ int AsyncReadFromChildProcess( char* cmd,
                                void (*TimeoutCallback)( void*, pid_t ),
                                void (*CallBetweenReads)( )
                                );
+int AsyncReadFromChildProcessEx( char* cmd,
+                                 int sleepSeconds,
+                                 void* params,
+                                 void (*GotLineCallback)( void*, char* ),
+                                 void (*TimeoutCallback)( void*, pid_t ),
+                                 void (*CallBetweenReads)( )
+                                 );
 int ReadLineFromCommand( char* cmd, char* buf, int bufSize, int timeoutSeconds, int maxtimeSeconds );
 int ReadLinesFromCommand( char* cmd, char** bufs, int nBufs, int bufSize, int timeoutSeconds, int maxtimeSeconds );
 int ReadLinesFromCommandEx( char* cmd, char*** bufsPtr, int maxLineLen, int timeoutPerReadSeconds, int maxTimeoutSeconds );

@@ -453,6 +453,174 @@ int AsyncReadFromChildProcess( char* cmd,
   return retVal;
   }
 
+int AsyncReadFromChildProcessEx( char* cmd,
+                                 int sleepSeconds,
+                                 void* params,
+                                 void (*GotLineCallback)( void*, char* ),
+                                 void (*TimeoutCallback)( void*, pid_t ),
+                                 void (*CallBetweenReads)( )
+                                 )
+  {
+  int fileDesc = -1;
+  pid_t child = -1;
+  int err = POpenAndRead( cmd, &fileDesc, &child );
+  if( err ) Error( "Cannot popen child." );
+  if( child <= 0 ) Error( "AsyncReadFromChildProcess() - invalid child pid." );
+
+  char buf[BIGBUF];
+  char* ptr = NULL;
+  char* endPtr = buf + sizeof(buf) - 2;
+
+  int retVal = 0;
+  int exited = 0;
+
+  for(;;)
+    {
+    if( fcntl( fileDesc, F_GETFD )<0 )
+      {
+      Notice( "File descriptor is closed." );
+      break;
+      }
+
+    int flags = fcntl( fileDesc, F_GETFL );
+    if( flags == -1 )
+      {
+      Notice( "Cannot get flags from file descriptor." );
+      break;
+      }
+
+    int err = fcntl( fileDesc, F_SETFL, flags | O_NONBLOCK );
+    if( err == -1 )
+      {
+      Notice( "Cannot set flags to make the file descriptor non-blocking." );
+      break;
+      }
+
+    fd_set readSet;
+    fd_set exceptionSet;
+    struct timeval timeout;
+
+    memset( &readSet, 0, sizeof( readSet ) );
+    FD_ZERO( &readSet );
+    FD_SET( fileDesc, &readSet );
+
+    memset( &exceptionSet, 0, sizeof( exceptionSet ) );
+    FD_ZERO( &exceptionSet );
+    FD_SET( fileDesc, &exceptionSet );
+
+    memset( &timeout, 0, sizeof(timeout) );
+    timeout.tv_sec = sleepSeconds;
+
+    Notice( "pre-select() - sleepSeconds = %d; fileDesc=%d", sleepSeconds, fileDesc );
+    int result = select( fileDesc+1, &readSet, NULL, &exceptionSet, &timeout );
+    Notice( "select() -- %d", result );
+
+    if( result>0 )
+      {
+      if( FD_ISSET( fileDesc, &exceptionSet ) )
+        {
+        Warning( "AsyncReadFromChildProcessEx() - select() exception %d - %d:%s",
+                 result, errno, strerror( errno ) );
+        break;
+        }
+
+      if( FD_ISSET( fileDesc, &readSet ) )
+        {
+        Notice( "select() -- read is ready" );
+        /* read what we can into our buffer - presumably larger than
+           what's being generated ... */
+        int nBytesRead = 0;
+        ptr = buf;
+        *ptr = 0;
+
+        while( (nBytesRead = read( fileDesc, ptr, endPtr-ptr )) > 0 )
+          {
+          ptr += nBytesRead;
+          *ptr = 0;
+
+          if( CallBetweenReads!=NULL )
+            (*CallBetweenReads)();
+          }
+
+        Notice( "post-select() - read %d bytes", ptr - buf );
+
+        if( (ptr-buf)==0 )
+          break;
+
+        /* parse what we read into lines and call the callback function */
+        char* lineStart = buf;
+        for( char* lastPtr=buf; lastPtr<=ptr; ++lastPtr )
+          {
+          int c = *lastPtr;
+          if( c=='\n' || c=='\r' || c==0 )
+            {
+            *lastPtr = 0;
+            if( lineStart==lastPtr || *lineStart==0 )
+              {}
+            else if( GotLineCallback!=NULL )
+              (*GotLineCallback)( params, lineStart );
+            lineStart = lastPtr + 1;
+            }
+          }
+        }
+      }
+    else if( result==0 )
+      { /* timeout */
+      if( FD_ISSET( fileDesc, &readSet ) )
+        {
+        Notice( "select() -- timeout but read is ready" );
+        }
+
+      if( TimeoutCallback!=NULL )
+        (*TimeoutCallback)( params, child );
+      }
+    else
+      { /* error - child probably terminated */
+      Warning( "AsyncReadFromChildProcessEx() - child exit? %d - %d:%s",
+               result, errno, strerror( errno ) );
+      break;
+      }
+    }
+
+  retVal = 0;
+  int wstatus;
+  if( waitpid( child, &wstatus, WNOHANG )==-1 )
+    {
+    if( errno == ECHILD ) /* 10 - child is already gone */
+      {
+      exited = 1;
+      retVal = 0;
+      }
+    else
+      {
+      Notice( "waitpid returned -1.");
+      retVal = -1;
+      }
+    }
+  else
+    {
+    if( WIFEXITED( wstatus ) )
+      {
+      exited = 1;
+      retVal = 0;
+      Notice( "child %d exited.", (int)child );
+      }
+    }
+
+  if( fileDesc > 0 )
+    {
+    close( fileDesc );
+    fileDesc = -1;
+    }
+
+  if( ! exited )
+    {
+    kill( child, SIGHUP );
+    }
+
+  return retVal;
+  }
+
 int ReadLineFromCommand( char* cmd, char* buf, int bufSize, int timeoutSeconds, int maxtimeSeconds )
   {
   if( EMPTY( cmd ) )
