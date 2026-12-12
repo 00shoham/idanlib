@@ -410,6 +410,7 @@ int AsyncReadFromChildProcess( char* cmd,
       {
       if( errno == ECHILD ) /* 10 - child is already gone */
         {
+        child = 0;
         exited = 1;
         retVal = 0;
         }
@@ -423,6 +424,7 @@ int AsyncReadFromChildProcess( char* cmd,
 
     if( WIFEXITED( wstatus ) )
       {
+      child = 0;
       exited = 1;
       /* Notice( "child %d exited.", (int)child ); */
       retVal = 0;
@@ -447,7 +449,10 @@ int AsyncReadFromChildProcess( char* cmd,
 
   if( ! exited )
     {
-    kill( child, SIGHUP );
+    if( child > 0 )
+      {
+      kill( child, SIGHUP );
+      }
     }
 
   return retVal;
